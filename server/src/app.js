@@ -22,6 +22,16 @@ export async function readCatalog(db) {
 
 export function createApp(db, sourcePath) {
   const app = express()
+  app.disable('x-powered-by')
+  app.use((_request, response, next) => {
+    response.set({
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+      'Cross-Origin-Opener-Policy': 'same-origin'
+    })
+    next()
+  })
   app.get('/api/health', async (_request, response) => {
     const [database, source] = await Promise.allSettled([
       db.command({ ping: 1 }), access(sourcePath, constants.R_OK)
@@ -74,10 +84,19 @@ export function createApp(db, sourcePath) {
     response.json(report)
   })
 
+  app.use('/api', (_request, response) => response.status(404).json({ error: 'Not found.' }))
+
   app.use('/api', (err, _request, response, _next) => {
     console.error('API request failed:', err.message)
     response.status(503).json({ error: 'Usage data unavailable. Please retry.' })
   })
-  app.use(express.static(fileURLToPath(new URL('../public/', import.meta.url))))
+  // Vite fingerprints files under /assets, so they can be cached indefinitely.
+  app.use(express.static(fileURLToPath(new URL('../public/', import.meta.url)), {
+    setHeaders(response, path) {
+      response.set('Cache-Control', /[\\/]assets[\\/]/.test(path)
+        ? 'public, max-age=31536000, immutable'
+        : 'no-cache')
+    }
+  }))
   return app
 }

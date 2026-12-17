@@ -1,6 +1,7 @@
 services:
   mongo:
     image: mongo:8.0
+    restart: unless-stopped
     volumes:
       - mongo-data:/data/db
     healthcheck:
@@ -11,6 +12,7 @@ services:
   app:
     image: tracepilot:local
     build: .
+    restart: unless-stopped
     ports:
       - "127.0.0.1:${TRACEPILOT_PORT:-3000}:3000"
     environment:

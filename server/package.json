@@ -2,6 +2,15 @@
   "name": "tracepilot-server",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node src/index.js", "test": "node --test" },
-  "dependencies": { "express": "^5.1.0", "mongodb": "^6.16.0" }
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "mongodb": "^7.10.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
 }
