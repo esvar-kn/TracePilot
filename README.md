@@ -1,78 +1,106 @@
 # TracePilot
 
-TracePilot helps an operations lead review traffic, reliability and spend across eight services. The included **synthetic** October 2026 dataset has 30 days of observations. Select **search** to investigate the late-month error increase or **web-gateway** to see how a missing day appears.
+TracePilot is a dashboard for reviewing service traffic, reliability and spending. Filter by service and date, investigate changes in error rates, and see which data quality issues affect the results.
 
-## Run locally
+## Quick start
 
-Install Docker with Docker Compose and start the Docker engine. From the repository root run
+Start Docker with Docker Compose installed. From the repository root, run
 
 ```sh
 docker compose up --build
 ```
 
-Open [TracePilot](http://localhost:3000). The first build downloads dependencies. Express serves the React production build and API on the same origin. MongoDB stays on the Compose network. The Node.js importer validates and upserts a complete snapshot before enabling the data endpoints.
+Open [TracePilot](http://localhost:3000). A synthetic dataset is included so you can explore the dashboard immediately. The first build downloads dependencies. Stop the stack with `docker compose down`.
 
-Run the tests in a second terminal with the built image.
+## Explore the dashboard
+
+- Open **All services** and type part of a name. Search ignores case. Select a result or press Enter when only one match remains.
+- Choose an inclusive date range or use a 7, 14 or 30-day preset. Presets end on the latest date in the active dataset. **Reset** restores all services and dates.
+- Switch the trend chart between error rate, requests and spend. Sort the service table by a column or select a service to investigate.
+- Expand **Details** when a data quality warning appears to see the affected services and dates.
+- Use the sun or moon button to switch themes. TracePilot starts with your device’s color scheme and remembers your choice when browser storage is available.
+
+## Use your own data
+
+### Preview a file in the browser
+
+Choose **Import JSON**, select or drop a file, and review the date range, accepted records and quality issues. Select **View insights** to explore it. The file stays in memory in the current tab. **Restore default** or reload to return to the server dataset. A failed import leaves your current view intact.
+
+Browser imports support files up to 5 MB and 10,000 service-days. Service-days equal the number of distinct services multiplied by the number of calendar days from the earliest through the latest date, including gaps.
+
+### Configure the default dataset
+
+To use a file across sessions, place it in the Git-ignored `data/` directory. Set `TRACEPILOT_INPUT` in a local `.env` file using your file’s path relative to the repository root.
+
+```dotenv
+TRACEPILOT_INPUT=./data/your-file.json
+```
+
+Run `docker compose up --build --force-recreate` to load the file. Docker mounts it read-only. **Each server import replaces the previously imported snapshot in MongoDB.** To return to the bundled demo, remove the override and recreate the containers.
+
+### JSON format
+
+Provide a nonempty JSON array with one object per service per calendar day. Each service must use a single region throughout the file. See the [synthetic fixture](server/test/fixtures/demo.json) for a complete example.
+
+| Field | Required value |
+| --- | --- |
+| `date` | Valid calendar date in `YYYY-MM-DD` format |
+| `service` | Name starting with a letter or digit, containing letters, digits, hyphens or underscores |
+| `region` | Lowercase region code such as `us-east-1` |
+| `requests` | Nonnegative integer |
+| `errors` | Nonnegative integer no greater than requests |
+| `p95_ms` | Nonnegative daily 95th-percentile latency in milliseconds, or `null` |
+| `cost_usd` | Numeric USD amount with at most two decimal places |
+
+## Interpret the results
+
+| Metric | Calculation |
+| --- | --- |
+| Total requests | Sum of recorded service calls. A single user action can generate multiple calls. |
+| Error rate | Total errors divided by total requests, expressed as a percentage. Unavailable when requests total zero. |
+| Reported spend | Sum of eligible costs in integer cents. Negative amounts are withheld pending credit confirmation. Missing or provisional records can make the total partial. |
+| Latest P95 | Most recent available daily P95 in the selected range, shown with its date. Missing latency leaves other metrics intact. |
+
+TracePilot trims and lowercases service names and counts exact duplicates once. If records conflict, a single entry matching the normalized spelling is retained provisionally. Without a unique match, all conflicting entries are withheld. Missing days remain gaps.
+
+### Weekly findings
+
+TracePilot compares the last seven selected calendar days with the previous seven. A service needs 14 complete, conflict-free days and positive request totals in both weeks. Shorter ranges still show the available metrics and trends.
+
+The finding highlights the largest increase in error rate in percentage points. Ties are resolved by current error count, then service name. Select the finding to inspect the service without changing the dates. The dashboard distinguishes insufficient coverage from a period with no increases.
+
+## Architecture and API
+
+React, Vite and Recharts power the interface in `client/src`. Node.js and Express serve the production build and API on the same origin. MongoDB stays on the Compose network. The browser preview and server share the cleaning, aggregation and comparison logic in `server/src`.
+
+The following endpoints describe the server dataset. Browser previews do not modify their responses.
+
+| Endpoint | Returns |
+| --- | --- |
+| [GET /api/health](http://localhost:3000/api/health) | Database connectivity and import readiness |
+| [GET /api/services](http://localhost:3000/api/services) | Normalized service names and available date bounds |
+| [GET /api/dashboard](http://localhost:3000/api/dashboard) | Summary, daily series, service breakdown, coverage, quality issues and weekly finding |
+
+The dashboard accepts optional `service`, `from` and `to` parameters. Use a service from the catalog and inclusive `YYYY-MM-DD` dates. The API clips the range to available dates. Unknown services, invalid dates and reversed ranges return HTTP 400.
+
+## Test and verify
+
+With the application image built, run the server suite in a second terminal.
 
 ```sh
 docker compose run --rm app npm test
 ```
 
-Stop with `docker compose down`. The named database volume persists across restarts.
+With Node.js 22 or later, run the browser-side data tests from the repository root.
 
-## Reading the dashboard
+```sh
+npm test --prefix client
+```
 
-- Total requests count service calls. One user action can make several calls.
-- Error rate is 100 times total errors divided by total requests. Zero requests produce an unavailable rate.
-- Spend uses integer cents. Negative amounts are excluded pending credit confirmation. Missing or provisional observations make the total partial.
-- Latest P95 shows each service’s last available daily latency and its date. Missing latency leaves other metrics intact.
+The suites use synthetic inputs and cover validation, deduplication, conflicts, missing values, weighted rates, date and service filters, weekly comparisons and import limits.
 
-The importer assumes one region per service. It trims and lowercases names, counts identical duplicates once and flags conflicting rows. When exactly one conflicting name matches the canonical spelling, that row is provisional. Otherwise both are withheld. Missing days remain gaps. Expand **Details** for the affected dates.
+For a manual check, select a service and confirm that the cards match its table row. Change the date range, then reset and confirm the full view returns. To verify restart stability, compare the dashboard API response before and after `docker compose restart` with the same input. Wait for the health endpoint to return HTTP 200 and `dataReady: true` before comparing.
 
-The demo produces 239 of 240 service-days, 40,693,420 requests, 304,955 errors and $16,256.28 reported spend. Tests always use the demo fixture.
+## Next improvement
 
-## Explore a service
-
-Open **All services** and type part of a name. Search ignores case. Select a result or press Enter for a single match. Choose inclusive dates or use the 7, 14 or 30 day presets ending on the last recorded date. Reset restores all services and dates.
-
-The weekly finding compares the final seven selected calendar days with the previous seven. It ranks increases in weighted error rate by percentage points, then current error count and service name. The link selects that service without changing dates. Missing days, unresolved service conflicts and weeks without traffic prevent comparisons. Missing spend or latency does not affect the error rate. Ranges shorter than 14 days show a prompt instead.
-
-The dashboard endpoint accepts optional `service`, `from` and `to` parameters. [Example query](http://localhost:3000/api/dashboard?service=search&from=2026-10-17&to=2026-10-30). Dates use YYYY-MM-DD and are clipped to the dataset. Invalid dates and reversed ranges return HTTP 400.
-
-## Verification
-
-A clean clone of `f364c23` was built with `docker compose up --build -d` on an isolated host port using the bundled demo. All 13 Node tests passed, including duplicate removal, reversed input, missing latency, negative cost, zero requests and service filtering. The weighted-rate test combines 1 error in 10 requests with 0 in 990 and expects 0.1%.
-
-Chrome checks at 1280 px and 390 px covered the following workflow.
-
-1. Open the overview. Confirm eight rows and 40,693,420 requests.
-2. Select **search**. Expect 3,660,648 requests, a 1.1860% error rate and $1,443.22 reported spend.
-3. Try the 7-day preset to see why a comparison needs 14 days. The 14-day preset compares October 17–23 with October 24–30. Select **View search** to retain these dates. Reset before continuing.
-4. Select **web-gateway** and expand **Details**. October 19 is missing.
-5. Switch services quickly and reset. All eight rows return. At phone width, the table scrolls horizontally within its panel. A simulated API failure also recovered with **Retry**.
-
-To check import stability, save the dashboard response, run `docker compose restart`, then wait for [health](http://localhost:3000/api/health) to return HTTP 200 and `dataReady: true`. During startup the API can briefly return 503. Fetch the dashboard again. In the clean-clone check, the complete JSON matched byte for byte, including all six quality issues.
-
-## Theme and JSON import
-
-TracePilot starts with your device’s color scheme. Use the moon or sun button to switch. The browser remembers the choice when local storage is available.
-
-Choose **Import JSON** and select or drop a file. Check the dates, accepted records and issue count, then select **View insights**. The dashboard runs the same cleaning and comparison logic in the browser. The file stays in memory in the current tab. **Restore default** or reload to return to the server dataset. A failed import leaves your current view intact.
-
-Use the [demo JSON](server/test/fixtures/demo.json) as a template. The browser accepts a nonempty array up to 5 MB and 10,000 service-days (service count times calendar span). Each row requires a date, service, region, requests, errors, p95_ms (nullable) and cost_usd. Use 14 consecutive days for weekly findings. With Node.js 22 or later, run `npm test --prefix client` from the repository root to test browser-side data handling.
-
-## Using a local snapshot
-
-Place your JSON array at `data/service-usage.json` and add `TRACEPILOT_INPUT=./data/service-usage.json` to a local `.env`. Both paths are ignored by Git. Run the startup command again. The file is mounted read-only. Importing a new snapshot replaces previous imported records. See [the demo](server/test/fixtures/demo.json) for field names and types.
-
-## API and implementation
-
-- [Health](http://localhost:3000/api/health) reports database and import readiness.
-- [Services](http://localhost:3000/api/services) lists canonical names and reporting dates.
-- [Dashboard](http://localhost:3000/api/dashboard) returns totals, daily series, service rows and quality issues. Use [a service filter](http://localhost:3000/api/dashboard?service=search) to narrow the response.
-
-React, Vite and Recharts power the UI in `client/src`. The Express routes, MongoDB importer and aggregation functions live in `server/src`. Node’s test runner covers cleaning, weighted rates, gaps, filtering and readiness.
-
-## Limitations and next improvement
-
-The weekly comparison cannot establish an incident’s cause. The first improvement I would make is a reconciliation workflow so data owners can resolve conflicting observations without relying on naming conventions.
+The weekly finding identifies a change but cannot establish its cause. A reconciliation workflow would let data owners resolve disputed records and audit the resulting changes to the metrics.
