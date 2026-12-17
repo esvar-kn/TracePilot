@@ -1,0 +1,35 @@
+node_modules/
+dist/
+coverage/
+.env*
+!.env.example
+*.pem
+*.key
+*.log
+.DS_Store
+
+# Original input and local notes containing source data
+/data/service-usage.json
+/docs/brief-analysis.md
+/docs/detailed-analysis.md
+/docs/implementation-plan.md
+/docs/problem-statement.md
+
+# Local inputs, exports and machine-specific configuration
+/data/
+/docs/private/
+*.local
+.npmrc
+*.p12
+*.pfx
+*.crt
+*.sqlite*
+*.dump
+*.bak
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.cache/
+.vite/
+*.tsbuildinfo
