@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-
 function validate(row, position) {
   const check = (valid, field) => {
     if (!valid) throw new Error('Invalid ' + field + ' at source row ' + position)
@@ -17,7 +15,7 @@ function validate(row, position) {
     && Math.round(row.cost_usd * 100) / 100 === row.cost_usd, 'cost_usd')
 }
 
-export function cleanUsage(rows) {
+export function cleanUsage(rows, { fingerprintOf = value => value, maxCells = Infinity } = {}) {
   if (!Array.isArray(rows) || !rows.length) throw new Error('Expected a nonempty usage array')
   const groups = new Map()
   const regions = new Map()
@@ -34,8 +32,7 @@ export function cleanUsage(rows) {
     const key = [service, row.date, row.region].join(':')
     if (!groups.has(key)) groups.set(key, new Map())
     const variants = groups.get(key)
-    const fingerprint = createHash('sha256')
-      .update(JSON.stringify(row, Object.keys(row).sort())).digest('hex')
+    const fingerprint = fingerprintOf(JSON.stringify(row, Object.keys(row).sort()))
     if (!variants.has(fingerprint)) variants.set(fingerprint, { raw: row, positions: [] })
     variants.get(fingerprint).positions.push(position)
   })
@@ -44,6 +41,10 @@ export function cleanUsage(rows) {
   const issues = []
   const days = [...dates].sort()
   const services = [...regions.keys()].sort()
+  const expectedDays = services.length * (1 + (Date.parse(days.at(-1)) - Date.parse(days[0])) / 86400000)
+  if (expectedDays > maxCells) {
+    throw new Error('Date span × services exceeds ' + maxCells.toLocaleString('en-US') + ' service-days. Choose a smaller dataset.')
+  }
   for (const service of services) {
     const region = regions.get(service)
     for (let time = Date.parse(days[0]); time <= Date.parse(days.at(-1)); time += 86400000) {
@@ -82,7 +83,7 @@ export function cleanUsage(rows) {
     observations, issues,
     summary: {
       services: services.length,
-      expectedDays: services.length * (1 + (Date.parse(days.at(-1)) - Date.parse(days[0])) / 86400000),
+      expectedDays,
       accepted: observations.length,
       costs: observations.filter(row => row.costCents !== null).length,
       latencies: observations.filter(row => row.p95_ms !== null).length,

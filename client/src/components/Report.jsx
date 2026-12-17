@@ -8,9 +8,9 @@ const count = n => n == null ? 'N/A' : n.toLocaleString('en-US')
 const percent = n => n == null ? 'N/A' : n.toFixed(4) + '%'
 const money = n => n == null ? 'N/A' : (n / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
 const metrics = {
-  requests: { label: 'Requests', color: '#5649e9', Icon: ArrowLeftRight, format: count },
-  errorRate: { label: 'Error rate', color: '#df5061', Icon: CircleAlert, format: percent },
-  costCents: { label: 'Spend', color: '#008977', Icon: Wallet, format: money }
+  requests: { label: 'Requests', color: 'var(--requests)', Icon: ArrowLeftRight, format: count },
+  errorRate: { label: 'Error rate', color: 'var(--errors)', Icon: CircleAlert, format: percent },
+  costCents: { label: 'Spend', color: 'var(--spend)', Icon: Wallet, format: money }
 }
 
 function Series({ metric, daily, small = false }) {
@@ -25,10 +25,10 @@ function Series({ metric, daily, small = false }) {
         <stop offset="0%" stopColor={color} stopOpacity={0.23}/>
         <stop offset="100%" stopColor={color} stopOpacity={0.015}/>
       </linearGradient></defs>
-      {!small && <CartesianGrid vertical={false} stroke="#e4e7ef" strokeDasharray="4 4"/>}
-      {!small && <XAxis dataKey="date" ticks={ticks} tickFormatter={d => date(d)} axisLine={false} tickLine={false} tickMargin={10} minTickGap={18}/>}
-      <YAxis hide={small} width={62} domain={small ? ['dataMin', 'dataMax'] : [0, 'auto']} tickFormatter={axis} axisLine={false} tickLine={false} tickMargin={10}/>
-      {!small && <Tooltip filterNull={false} labelFormatter={d => d ? date(d, true) : ''}
+      {!small && <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4"/>}
+      {!small && <XAxis dataKey="date" ticks={ticks} tickFormatter={d => date(d)} axisLine={false} tick={{ fill: 'var(--muted)' }} tickLine={false} tickMargin={10} minTickGap={18}/>}
+      <YAxis hide={small} width={62} domain={small ? ['dataMin', 'dataMax'] : [0, 'auto']} tickFormatter={axis} axisLine={false} tick={{ fill: 'var(--muted)' }} tickLine={false} tickMargin={10}/>
+      {!small && <Tooltip contentStyle={{ background: 'var(--surface)', borderColor: 'var(--line)', borderRadius: 8 }} filterNull={false} labelFormatter={d => d ? date(d, true) : ''}
         formatter={(value, name, item) => [format(value) + (item.payload.coverage.observed < item.payload.coverage.expected ? ' · incomplete' : ''), label]}/>}
       <Area dataKey={metric} stroke={color} fill={'url(#' + id + ')'} strokeWidth={small ? 1.7 : 2.5}
         type="monotone" isAnimationActive={false} dot={daily.length === 1 ? { r: 3 } : false} activeDot={!small}/>
@@ -88,7 +88,7 @@ export function Breakdown({ services, select }) {
             </button>
           </th>)}</tr></thead>
         <tbody>{sorted.map(row => {
-          const Icon = icons[row.service] || Box
+          const Icon = Object.hasOwn(icons, row.service) ? icons[row.service] : Box
           return <tr key={row.service}>
             <td><button onClick={() => select(row.service)}><Icon size={16}/>{row.service}</button></td>
             <td>{count(row.requests)}</td><td>{count(row.errors)}</td><td>{percent(row.errorRate)}</td>

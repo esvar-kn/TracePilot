@@ -3,6 +3,7 @@ WORKDIR /client
 COPY client/package*.json ./
 RUN npm ci
 COPY client/ ./
+COPY server/src/cleanUsage.js server/src/metrics.js server/src/insights.js /server/src/
 RUN npm run build
 
 FROM node:22-alpine

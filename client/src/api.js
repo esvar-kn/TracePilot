@@ -4,6 +4,7 @@ export function useResource(url) {
   const [result, setResult] = useState({})
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
+    if (!url) return
     const controller = new AbortController()
     async function load() {
       try {

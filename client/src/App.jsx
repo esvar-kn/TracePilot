@@ -1,6 +1,8 @@
 import { Filters } from './components/Filters'
 import { Insight } from './components/Insight'
-import { useState } from 'react'
+import { ImportButton, ThemeSwitch } from './components/Toolbar'
+import { localReport } from './snapshot'
+import { useMemo, useState } from 'react'
 import { Activity, CalendarDays, ChevronDown, TriangleAlert } from 'lucide-react'
 import { useResource } from './api'
 import { Metrics, Trend, Breakdown, date } from './components/Report'
@@ -20,8 +22,8 @@ function Coverage({ issues, coverage }) {
       <span>{coverage.observed} of {coverage.expected} service-days reported</span>
       <b>Details <ChevronDown size={15}/></b>
     </summary>
-    <ul>{issues.map(issue => <li key={[issue.service, issue.date, issue.type].join(':')}>
-      <strong>{date(issue.date)} · {issue.service}</strong> — {explanations[issue.type]}
+    <ul>{issues.map((issue, index) => <li key={[issue.service, issue.date, issue.type, index].join(':')}>
+      <strong>{date(issue.date)} · {issue.service}</strong> — {issue.type === 'conflict' && !issue.selected ? 'Conflicting records were withheld pending review.' : explanations[issue.type]}
     </li>)}</ul>
   </details>
 }
@@ -32,13 +34,14 @@ function Status({ resource }) {
     : 'Loading usage data…'}</section>
 }
 
-function Dashboard({ catalog }) {
+function Dashboard({ catalog, snapshot }) {
   const [service, select] = useState('')
   const [range, setRange] = useState({ from: catalog.from, to: catalog.to })
   const query = new URLSearchParams(range)
   if (service) query.set('service', service)
-  const report = useResource('/api/dashboard?' + query)
-  const { data } = report
+  const report = useResource(snapshot ? null : '/api/dashboard?' + query)
+  const data = useMemo(() => snapshot ? localReport(snapshot, range, service) : report.data,
+    [snapshot, range, service, report.data])
   return <>
     <div className="heading">
       <div><h1>Usage overview</h1><p><CalendarDays size={15}/>{date(range.from)} – {date(range.to, true)}</p></div>
@@ -58,12 +61,24 @@ function Dashboard({ catalog }) {
 
 export default function App() {
   const catalog = useResource('/api/services')
+  const [snapshot, setSnapshot] = useState(null)
+  const active = snapshot?.catalog ?? catalog.data
   return <>
     <header><div className="wrap bar">
       <div className="brand"><i><Activity size={23} strokeWidth={2.6}/></i>TracePilot</div>
       <span className="product">Service operations</span>
-      {catalog.data && <span className="through">Data through <strong>{date(catalog.data.to, true)}</strong></span>}
+      <div className="tools">
+        {active && <span className="through">Data through <strong>{date(active.to, true)}</strong></span>}
+        <ThemeSwitch/>
+        <ImportButton onImport={data => setSnapshot({ ...data, id: (snapshot?.id ?? 0) + 1 })}/>
+      </div>
     </div></header>
-    <main className="wrap">{catalog.data ? <Dashboard catalog={catalog.data}/> : <Status resource={catalog}/>}</main>
+    <main className="wrap">
+      {snapshot && <section className="source-bar">
+        <span>Local file · <strong>{snapshot.name}</strong></span>
+        <button onClick={() => setSnapshot(null)}>Restore default</button>
+      </section>}
+      {active ? <Dashboard key={snapshot?.id || 'default'} catalog={active} snapshot={snapshot}/> : <Status resource={catalog}/>}
+    </main>
   </>
 }

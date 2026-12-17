@@ -53,6 +53,14 @@ Chrome checks at 1280 px and 390 px covered the following workflow.
 
 To check import stability, save the dashboard response, run `docker compose restart`, then wait for [health](http://localhost:3000/api/health) to return HTTP 200 and `dataReady: true`. During startup the API can briefly return 503. Fetch the dashboard again. In the clean-clone check, the complete JSON matched byte for byte, including all six quality issues.
 
+## Theme and JSON import
+
+TracePilot starts with your device’s color scheme. Use the moon or sun button to switch. The browser remembers the choice when local storage is available.
+
+Choose **Import JSON** and select or drop a file. Check the dates, accepted records and issue count, then select **View insights**. The dashboard runs the same cleaning and comparison logic in the browser. The file stays in memory in the current tab. **Restore default** or reload to return to the server dataset. A failed import leaves your current view intact.
+
+Use the [demo JSON](server/test/fixtures/demo.json) as a template. The browser accepts a nonempty array up to 5 MB and 10,000 service-days (service count times calendar span). Each row requires a date, service, region, requests, errors, p95_ms (nullable) and cost_usd. Use 14 consecutive days for weekly findings. With Node.js 22 or later, run `npm test --prefix client` from the repository root to test browser-side data handling.
+
 ## Using a local snapshot
 
 Place your JSON array at `data/service-usage.json` and add `TRACEPILOT_INPUT=./data/service-usage.json` to a local `.env`. Both paths are ignored by Git. Run the startup command again. The file is mounted read-only. Importing a new snapshot replaces previous imported records. See [the demo](server/test/fixtures/demo.json) for field names and types.

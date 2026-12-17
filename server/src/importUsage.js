@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { cleanUsage } from './cleanUsage.js'
 
@@ -18,7 +19,9 @@ async function sync(collection, records) {
 
 export async function importUsage(db, path) {
   const input = JSON.parse(await readFile(path, 'utf8'))
-  const { observations, issues, summary } = cleanUsage(input)
+  const { observations, issues, summary } = cleanUsage(input, {
+    fingerprintOf: value => createHash('sha256').update(value).digest('hex')
+  })
   const usage = db.collection('usage')
   await usage.createIndex({ service: 1, date: 1, region: 1 }, { unique: true })
   await sync(usage, observations.map(row => ({
