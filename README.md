@@ -101,6 +101,12 @@ The suites use synthetic inputs and cover validation, deduplication, conflicts, 
 
 For a manual check, select a service and confirm that the cards match its table row. Change the date range, then reset and confirm the full view returns. To verify restart stability, compare the dashboard API response before and after `docker compose restart` with the same input. Wait for the health endpoint to return HTTP 200 and `dataReady: true` before comparing.
 
-## Next improvement
+## Future enhancements
 
-The weekly finding identifies a change but cannot establish its cause. A reconciliation workflow would let data owners resolve disputed records and audit the resulting changes to the metrics.
+- **Shareable views.** Keep the selected service and date range in the URL so a reload preserves the view and a link opens the same selection. The API already accepts the same `service`, `from` and `to` parameters.
+- **CSV export.** Download the service breakdown for the current filters to use in spreadsheets and reports.
+- **All weekly increases.** The weekly comparison already ranks every eligible service whose error rate rose. List the remaining increases below the top finding.
+- **Latency and spend comparisons.** Apply the same two-week windows and eligibility rules to P95 latency and spend to flag regressions beyond error rate.
+- **Quality markers on the trend chart.** Mark days with conflicts, missing records or withheld costs so unusual values can be traced to data quality issues without opening **Details**.
+- **Alert thresholds.** Highlight services that exceed a configurable limit, such as an error rate above 2%. Notifications through a webhook or chat integration would follow once thresholds are stored on the server.
+- **Reconciliation workflow.** The weekly finding identifies a change but cannot establish its cause. A reconciliation workflow would let data owners resolve disputed records and audit the resulting changes to the metrics. This requires authentication, write endpoints and change history.
