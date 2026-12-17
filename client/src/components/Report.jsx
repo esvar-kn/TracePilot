@@ -45,7 +45,7 @@ export function Metrics({ data: { summary, daily, coverage } }) {
   return <section className="cards" aria-label="Summary">
     {Object.entries(metrics).map(([key, { Icon, color, format }]) =>
       <article className="panel" key={key} style={{ '--accent': color }}>
-        <h2><i><Icon size={17}/></i>{{ requests: 'Total requests', errorRate: 'Error rate', costCents: 'Reported spend' }[key]}</h2>
+        <h2><i><Icon size={17}/></i>{{ requests: 'Total Requests', errorRate: 'Error Rate', costCents: 'Reported Spend' }[key]}</h2>
         <strong>{format(summary[key])}</strong>
         <small>{notes[key]}</small>
         <div className="spark" aria-hidden="true"><Series small metric={key} daily={daily}/></div>
@@ -56,7 +56,7 @@ export function Metrics({ data: { summary, daily, coverage } }) {
 export function Trend({ daily }) {
   const [metric, setMetric] = useState('errorRate')
   return <section className="panel trend">
-    <div className="row"><h2>Daily trends</h2>
+    <div className="row"><h2>Daily Trends</h2>
       <div className="tabs">{['errorRate', 'requests', 'costCents'].map(key =>
         <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>{metrics[key].label}</button>)}</div>
     </div>
@@ -78,7 +78,7 @@ export function Breakdown({ services, select }) {
     return (sort.desc ? -1 : 1) * (typeof x === 'string' ? x.localeCompare(y) : x - y)
   })
   return <section className="panel breakdown">
-    <h2>Service breakdown <span>{services.length}</span></h2>
+    <h2>Service Breakdown <span>{services.length}</span></h2>
     <div className="scroll" tabIndex={0}>
       <table aria-label="Service breakdown">
         <thead><tr>{Object.entries(columns).map(([key, name]) =>

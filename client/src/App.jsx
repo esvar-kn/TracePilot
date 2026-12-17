@@ -44,7 +44,7 @@ function Dashboard({ catalog, snapshot }) {
     [snapshot, range, service, report.data])
   return <>
     <div className="heading">
-      <div><h1>Usage overview</h1><p><CalendarDays size={15}/>{date(range.from)} – {date(range.to, true)}</p></div>
+      <div><h1>Service Usage Overview</h1><p><CalendarDays size={15}/>{date(range.from)} – {date(range.to, true)}</p></div>
       <Filters {...{ catalog, service, select, range, setRange }}/>
     </div>
     {!data ? <Status resource={report}/> : <>
@@ -66,7 +66,7 @@ export default function App() {
   return <>
     <header><div className="wrap bar">
       <div className="brand"><i><Activity size={23} strokeWidth={2.6}/></i>TracePilot</div>
-      <span className="product">Service operations</span>
+      <span className="product">Operations Overview Dashboard</span>
       <div className="tools">
         {active && <span className="through">Data through <strong>{date(active.to, true)}</strong></span>}
         <ThemeSwitch/>
