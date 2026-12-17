@@ -41,14 +41,15 @@ The dashboard endpoint accepts optional `service`, `from` and `to` parameters. [
 
 ## Verification
 
-A fresh, anonymous GitHub clone of `9984c05` was built with `docker compose up --build -d` on an isolated host port using the bundled demo. All 11 Node tests passed, including duplicate removal, reversed input, missing latency, negative cost, zero requests and service filtering. The weighted-rate test combines 1 error in 10 requests with 0 in 990 and expects 0.1%.
+A clean clone of `f364c23` was built with `docker compose up --build -d` on an isolated host port using the bundled demo. All 13 Node tests passed, including duplicate removal, reversed input, missing latency, negative cost, zero requests and service filtering. The weighted-rate test combines 1 error in 10 requests with 0 in 990 and expects 0.1%.
 
 Chrome checks at 1280 px and 390 px covered the following workflow.
 
 1. Open the overview. Confirm eight rows and 40,693,420 requests.
 2. Select **search**. Expect 3,660,648 requests, a 1.1860% error rate and $1,443.22 reported spend.
-3. Select **web-gateway** and expand **Details**. October 19 is missing.
-4. Switch services quickly and reset. All eight rows return. At phone width, the table scrolls horizontally within its panel. A simulated API failure also recovered with **Retry**.
+3. Try the 7-day preset to see why a comparison needs 14 days. The 14-day preset compares October 17–23 with October 24–30. Select **View search** to retain these dates. Reset before continuing.
+4. Select **web-gateway** and expand **Details**. October 19 is missing.
+5. Switch services quickly and reset. All eight rows return. At phone width, the table scrolls horizontally within its panel. A simulated API failure also recovered with **Retry**.
 
 To check import stability, save the dashboard response, run `docker compose restart`, then wait for [health](http://localhost:3000/api/health) to return HTTP 200 and `dataReady: true`. During startup the API can briefly return 503. Fetch the dashboard again. In the clean-clone check, the complete JSON matched byte for byte, including all six quality issues.
 
