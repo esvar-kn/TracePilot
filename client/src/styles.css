@@ -91,3 +91,37 @@ tbody tr:hover { background:#fafaff }
   th:first-child,td:first-child { position:sticky; left:0; background:white; box-shadow:1px 0 var(--line) }
   th:first-child { background:#f9fafe }
 }
+
+.picker { position:relative }
+.trigger,.popover input,.presets button { background:white; border:1px solid #d7dce7; border-radius:9px; font:inherit; font-size:13px; padding:10px 12px; color:#35415c }
+.trigger { height:40px; font-weight:550; width:100%; justify-content:space-between }
+.trigger[aria-expanded=true] { border-color:var(--primary) }
+.popover { position:absolute; z-index:5; top:calc(100% + 7px); right:0; width:min(320px,92vw); padding:14px; box-shadow:0 12px 32px #17224820; max-height:65vh; overflow:auto }
+.lookup { position:relative; margin-bottom:8px }
+.lookup svg { position:absolute; left:10px; top:11px; color:var(--muted) }
+.lookup input { width:100%; padding-left:34px }
+.option,.apply { padding:9px 10px; width:100%; font-size:13px; justify-content:space-between; border-radius:6px }
+.option:hover,.option[aria-pressed=true] { background:#f2f0ff; color:var(--primary) }
+.presets { display:flex; gap:5px }
+.presets button { flex:1; font-size:12px; padding:8px 2px; justify-content:center }
+.popover label { justify-content:space-between; margin-top:12px; font-size:13px }
+.popover input[type=date] { width:75% }
+.apply,.apply:hover:not(:disabled) { background:var(--primary); color:white; justify-content:center; margin-top:14px }
+.apply:disabled { opacity:.5 }
+.insight { display:flex; align-items:flex-start; gap:12px; background:#f0efff; border:1px solid #d8d5fe; color:#393094; padding:16px 18px; border-radius:12px; font-size:13px }
+.insight h2 { font-size:15px; letter-spacing:-.2px }
+.insight p,.insight small { display:block; line-height:1.55; margin:5px 0 0; color:#514e7b }
+.insight button { flex:none; margin-left:auto; align-self:center; font-weight:620; color:#4435b3 }
+.insight>svg { flex:none }
+@media(max-width:760px) {
+  .controls { flex-wrap:wrap }
+  .picker { flex:1 }
+  .picker:first-child .popover { left:0 }
+  .trigger { padding:8px; font-size:12px; white-space:nowrap; gap:4px }
+  .insight { display:grid; grid-template-columns:auto 1fr; padding:14px; gap:8px }
+  .insight button { grid-column:2; margin:2px 0; justify-self:start }
+}
+@media(max-width:470px) {
+  .controls { display:grid; grid-template-columns:minmax(0,1fr) auto; width:100% }
+  .picker:nth-child(2) { grid-row:2; grid-column:1/-1 }
+}

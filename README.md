@@ -31,6 +31,14 @@ The importer assumes one region per service. It trims and lowercases names, coun
 
 The demo produces 239 of 240 service-days, 40,693,420 requests, 304,955 errors and $16,256.28 reported spend. Tests always use the demo fixture.
 
+## Explore a service
+
+Open **All services** and type part of a name. Search ignores case. Select a result or press Enter for a single match. Choose inclusive dates or use the 7, 14 or 30 day presets ending on the last recorded date. Reset restores all services and dates.
+
+The weekly finding compares the final seven selected calendar days with the previous seven. It ranks increases in weighted error rate by percentage points, then current error count and service name. The link selects that service without changing dates. Missing days, unresolved service conflicts and weeks without traffic prevent comparisons. Missing spend or latency does not affect the error rate. Ranges shorter than 14 days show a prompt instead.
+
+The dashboard endpoint accepts optional `service`, `from` and `to` parameters. [Example query](http://localhost:3000/api/dashboard?service=search&from=2026-10-17&to=2026-10-30). Dates use YYYY-MM-DD and are clipped to the dataset. Invalid dates and reversed ranges return HTTP 400.
+
 ## Verification
 
 A fresh, anonymous GitHub clone of `9984c05` was built with `docker compose up --build -d` on an isolated host port using the bundled demo. All 11 Node tests passed, including duplicate removal, reversed input, missing latency, negative cost, zero requests and service filtering. The weighted-rate test combines 1 error in 10 requests with 0 in 990 and expects 0.1%.
@@ -58,4 +66,4 @@ React, Vite and Recharts power the UI in `client/src`. The Express routes, Mongo
 
 ## Limitations and next improvement
 
-The dashboard currently covers the full reporting period. Date filtering, text search and automatic findings remain future work. The first improvement I would make is a reconciliation workflow so data owners can resolve conflicting observations without relying on naming conventions.
+The weekly comparison cannot establish an incident’s cause. The first improvement I would make is a reconciliation workflow so data owners can resolve conflicting observations without relying on naming conventions.

@@ -50,11 +50,12 @@ test('HTTP readiness, service validation, scoped issues and empty selection', as
   const db = {
     command: async () => ({ ok: 1 }),
     collection: name => ({
-      find: ({ service }) => ({
+      find: ({ service, date }) => ({
         sort() { return this },
         async toArray() {
           return (name === 'usage' ? observations : issues)
-            .filter(row => !service || row.service === service)
+            .filter(row => (!service || row.service === service) &&
+              row.date >= date.$gte && row.date <= date.$lte)
         }
       })
     })
@@ -76,12 +77,27 @@ test('HTTP readiness, service validation, scoped issues and empty selection', as
   assert.deepEqual(body.daily, [])
   assert.ok(body.message)
   app.locals.catalog = catalog
+  for (const query of ['from=2026-02-30', 'to=bad', 'from=2026-10-10&to=2026-10-01', 'to=&to=']) {
+    assert.equal((await get('dashboard?' + query)).status, 400)
+  }
+  const single = await (await get('dashboard?service=search&from=2026-10-09&to=2026-10-09')).json()
+  assert.equal(single.daily.length, 1)
+  assert.equal(single.summary.costCents, null)
+  assert.equal(single.insight.status, 'short_range')
+  const gap = await (await get('dashboard?service=web-gateway&from=2026-10-19&to=2026-10-19')).json()
+  assert.ok(gap.message)
+  assert.equal(gap.issues[0].type, 'missing_day')
   const all = await (await get('dashboard')).json()
   assert.deepEqual(all.summary, {
     requests: 40693420, errors: 304955, errorRate: 100 * 304955 / 40693420,
     costCents: 1625628, spendStatus: 'partial'
   })
   assert.equal(all.services.length, 8)
+  assert.equal(all.insight.eligible, 6)
+  assert.equal(all.insight.finding.service, 'search')
+  assert.deepEqual(all.insight.excluded.map(item => item.reason), ['conflict', 'incomplete'])
+  assert.equal(all.insight.windows.previous.from, '2026-10-17')
+  assert.equal(all.insight.windows.current.from, '2026-10-24')
   assert.equal(all.daily[18].coverage.observed, 7)
   const search = await (await get('dashboard?service=search')).json()
   assert.equal(search.services.length, 1)

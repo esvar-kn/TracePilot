@@ -16,7 +16,7 @@ const metrics = {
 function Series({ metric, daily, small = false }) {
   const { color, format, label } = metrics[metric]
   const id = (small ? 'spark' : 'trend') + metric
-  const ticks = daily.filter((_, i) => i === 0 || (i + 1) % 5 === 0).map(d => d.date)
+  const ticks = daily.filter((_, i) => i === 0 || i === daily.length - 1 || (i + 1) % 5 === 0).map(d => d.date)
   const axis = n => metric === 'errorRate' ? +n.toFixed(3) + '%' : metric === 'costCents'
     ? '$' + n / 100 : Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 }).format(n)
   return <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -31,7 +31,7 @@ function Series({ metric, daily, small = false }) {
       {!small && <Tooltip filterNull={false} labelFormatter={d => d ? date(d, true) : ''}
         formatter={(value, name, item) => [format(value) + (item.payload.coverage.observed < item.payload.coverage.expected ? ' · incomplete' : ''), label]}/>}
       <Area dataKey={metric} stroke={color} fill={'url(#' + id + ')'} strokeWidth={small ? 1.7 : 2.5}
-        type="monotone" isAnimationActive={false} dot={false} activeDot={!small}/>
+        type="monotone" isAnimationActive={false} dot={daily.length === 1 ? { r: 3 } : false} activeDot={!small}/>
     </AreaChart>
   </ResponsiveContainer>
 }

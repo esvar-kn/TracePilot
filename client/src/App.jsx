@@ -1,5 +1,7 @@
+import { Filters } from './components/Filters'
+import { Insight } from './components/Insight'
 import { useState } from 'react'
-import { Activity, CalendarDays, ChevronDown, Layers, RotateCcw, TriangleAlert } from 'lucide-react'
+import { Activity, CalendarDays, ChevronDown, TriangleAlert } from 'lucide-react'
 import { useResource } from './api'
 import { Metrics, Trend, Breakdown, date } from './components/Report'
 
@@ -32,21 +34,19 @@ function Status({ resource }) {
 
 function Dashboard({ catalog }) {
   const [service, select] = useState('')
-  const report = useResource('/api/dashboard' + (service ? '?service=' + encodeURIComponent(service) : ''))
+  const [range, setRange] = useState({ from: catalog.from, to: catalog.to })
+  const query = new URLSearchParams(range)
+  if (service) query.set('service', service)
+  const report = useResource('/api/dashboard?' + query)
   const { data } = report
   return <>
     <div className="heading">
-      <div><h1>Usage overview</h1><p><CalendarDays size={15}/>{date(catalog.from)} – {date(catalog.to, true)}</p></div>
-      <div className="controls">
-        <label><Layers size={16}/><select aria-label="Service" value={service} onChange={e => select(e.target.value)}>
-          <option value="">All services</option>
-          {catalog.services.map(name => <option key={name}>{name}</option>)}
-        </select><ChevronDown size={16}/></label>
-        <button className="reset" disabled={!service} onClick={() => select('')}><RotateCcw size={15}/>Reset</button>
-      </div>
+      <div><h1>Usage overview</h1><p><CalendarDays size={15}/>{date(range.from)} – {date(range.to, true)}</p></div>
+      <Filters {...{ catalog, service, select, range, setRange }}/>
     </div>
     {!data ? <Status resource={report}/> : <>
       {!data.message && <Metrics data={data}/>}
+      {!data.message && <Insight insight={data.insight} service={service} select={select}/>}
       <Coverage {...data}/>
       {data.message ? <section className="panel status" role="status">{data.message}</section> : <>
         <Trend daily={data.daily}/>

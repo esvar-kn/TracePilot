@@ -1,7 +1,13 @@
+import { compareWeeks } from './insights.js'
 import express from 'express'
 import { access, constants } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dashboard } from './metrics.js'
+
+function validDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().startsWith(value)
+}
 
 // Include missing-day issues so a gap at either boundary stays visible.
 export async function readCatalog(db) {
@@ -44,14 +50,28 @@ export function createApp(db, sourcePath) {
     if (service !== null && !catalog.services.includes(service)) {
       return response.status(400).json({ error: 'Unknown service. Select a name from /api/services.' })
     }
-    const filter = service ? { service } : {}
+    const { from = catalog.from, to = catalog.to } = request.query
+    if (!validDate(from) || !validDate(to) || from > to) {
+      return response.status(400).json({ error: 'Use valid YYYY-MM-DD dates with from on or before to.' })
+    }
+    // Limit calendar expansion to the observed dataset, even for very wide queries.
+    const bounds = {
+      ...catalog,
+      from: from < catalog.from ? catalog.from : from,
+      to: to > catalog.to ? catalog.to : to
+    }
+    const filter = { date: { $gte: bounds.from, $lte: bounds.to } }
+    if (service) filter.service = service
     const [rows, issues] = await Promise.all([
       db.collection('usage').find(filter).toArray(),
       db.collection('qualityIssues').find(filter, {
         projection: { _id: 0, service: 1, date: 1, region: 1, type: 1, originalCost: 1, selected: 1 }
       }).sort({ date: 1, service: 1 }).toArray()
     ])
-    response.json(dashboard(rows, issues, catalog, service))
+    const report = dashboard(rows, issues, bounds, service)
+    if (bounds.from > bounds.to) report.filters = { service, from, to }
+    report.insight = compareWeeks(rows, issues, report.daily, service ? [service] : catalog.services)
+    response.json(report)
   })
 
   app.use('/api', (err, _request, response, _next) => {
