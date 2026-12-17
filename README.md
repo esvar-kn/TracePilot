@@ -1,5 +1,7 @@
 # TracePilot
 
+**[Open the live dashboard](https://tracepilot-production.up.railway.app/)**
+
 TracePilot is a dashboard for reviewing service traffic, reliability and spending. Filter by service and date, investigate changes in error rates, and see which data quality issues affect the results.
 
 ## Quick start
