@@ -31,6 +31,19 @@ The importer assumes one region per service. It trims and lowercases names, coun
 
 The demo produces 239 of 240 service-days, 40,693,420 requests, 304,955 errors and $16,256.28 reported spend. Tests always use the demo fixture.
 
+## Verification
+
+A fresh, anonymous GitHub clone of `9984c05` was built with `docker compose up --build -d` on an isolated host port using the bundled demo. All 11 Node tests passed, including duplicate removal, reversed input, missing latency, negative cost, zero requests and service filtering. The weighted-rate test combines 1 error in 10 requests with 0 in 990 and expects 0.1%.
+
+Chrome checks at 1280 px and 390 px covered the following workflow.
+
+1. Open the overview. Confirm eight rows and 40,693,420 requests.
+2. Select **search**. Expect 3,660,648 requests, a 1.1860% error rate and $1,443.22 reported spend.
+3. Select **web-gateway** and expand **Details**. October 19 is missing.
+4. Switch services quickly and reset. All eight rows return. At phone width, the table scrolls horizontally within its panel. A simulated API failure also recovered with **Retry**.
+
+To check import stability, save the dashboard response, run `docker compose restart`, then wait for [health](http://localhost:3000/api/health) to return HTTP 200 and `dataReady: true`. During startup the API can briefly return 503. Fetch the dashboard again. In the clean-clone check, the complete JSON matched byte for byte, including all six quality issues.
+
 ## Using a local snapshot
 
 Place your JSON array at `data/service-usage.json` and add `TRACEPILOT_INPUT=./data/service-usage.json` to a local `.env`. Both paths are ignored by Git. Run the startup command again. The file is mounted read-only. Importing a new snapshot replaces previous imported records. See [the demo](server/test/fixtures/demo.json) for field names and types.
@@ -42,5 +55,7 @@ Place your JSON array at `data/service-usage.json` and add `TRACEPILOT_INPUT=./d
 - [Dashboard](http://localhost:3000/api/dashboard) returns totals, daily series, service rows and quality issues. Use [a service filter](http://localhost:3000/api/dashboard?service=search) to narrow the response.
 
 React, Vite and Recharts power the UI in `client/src`. The Express routes, MongoDB importer and aggregation functions live in `server/src`. Node’s test runner covers cleaning, weighted rates, gaps, filtering and readiness.
+
+## Limitations and next improvement
 
 The dashboard currently covers the full reporting period. Date filtering, text search and automatic findings remain future work. The first improvement I would make is a reconciliation workflow so data owners can resolve conflicting observations without relying on naming conventions.
