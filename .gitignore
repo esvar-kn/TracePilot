@@ -33,3 +33,5 @@ Thumbs.db
 .cache/
 .vite/
 *.tsbuildinfo
+
+/docs/deployment-plan.md
